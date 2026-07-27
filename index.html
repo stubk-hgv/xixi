@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff7eb3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="嘻嘻工作台" />
+  <meta name="description" content="嘻嘻工作台 - 你的专属打卡小助手，运动、学习、喝水、睡眠一网打尽" />
+  <style>:root {
+  --bg: #fff5f9;
+  --card: #ffffff;
+  --pink: #ff7eb3;
+  --pink-deep: #ff5e9c;
+  --purple: #a78bfa;
+  --text: #3a2e35;
+  --muted: #9a8f97;
+  --green: #4ade80;
+  --shadow: 0 6px 20px rgba(255, 126, 179, 0.18);
+  --radius: 20px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(160deg, #ffe9f3 0%, #f3ecff 100%);
+  color: var(--text);
+  min-height: 100vh;
+  overscroll-behavior: none;
+}
+
+body {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 16px calc(92px + env(safe-area-inset-bottom));
+  position: relative;
+}
+
+/* 顶部 */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 4px 14px;
+}
+.hello { font-size: 22px; font-weight: 800; }
+.date { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.streak {
+  background: #fff;
+  border-radius: 16px;
+  padding: 8px 14px;
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 4px;
+}
+.streak-fire { font-size: 18px; }
+
+/* 进度卡 */
+.progress-card {
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+.progress-top {
+  display: flex; justify-content: space-between;
+  font-size: 14px; font-weight: 600; margin-bottom: 10px;
+}
+.progress-bar {
+  height: 10px; background: rgba(255,255,255,0.35);
+  border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0%;
+  background: #fff; border-radius: 99px;
+  transition: width .5s cubic-bezier(.2,.8,.2,1);
+}
+
+/* 网格 */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform .15s ease;
+  position: relative;
+  overflow: hidden;
+}
+.card:active { transform: scale(0.96); }
+.card.done {
+  background: linear-gradient(135deg, #eafff1, #f0fff6);
+}
+.card-emoji { font-size: 30px; }
+.card-title { font-weight: 800; font-size: 16px; margin: 8px 0 2px; }
+.card-desc { font-size: 12px; color: var(--muted); line-height: 1.4; min-height: 32px; }
+.card-status {
+  margin-top: 10px; font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.card-status.todo { color: var(--pink-deep); }
+.card-status.done { color: var(--green); }
+.card-badge {
+  position: absolute; top: 12px; right: 12px;
+  font-size: 18px; opacity: 0; transform: scale(0.4);
+  transition: all .3s cubic-bezier(.2,1.4,.4,1);
+}
+.card.done .card-badge { opacity: 1; transform: scale(1); }
+.card-sum {
+  margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--purple);
+  background: #f3ecff; border-radius: 10px; padding: 4px 8px; display: inline-block;
+}
+
+/* 弹窗 */
+.modal-mask {
+  position: fixed; inset: 0;
+  background: rgba(58,46,53,0.45);
+  display: flex; align-items: flex-end; justify-content: center;
+  z-index: 50;
+  backdrop-filter: blur(2px);
+}
+.modal-mask[hidden] { display: none; }
+.modal {
+  background: #fff;
+  width: 100%; max-width: 480px;
+  border-radius: 26px 26px 0 0;
+  padding: 26px 22px calc(26px + env(safe-area-inset-bottom));
+  animation: slideUp .3s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%);} to { transform: translateY(0);} }
+.modal-emoji { font-size: 44px; text-align: center; }
+.modal-title { text-align: center; margin: 8px 0 2px; font-size: 20px; }
+.modal-sub { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+.modal-body { min-height: 40px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+.field input[type=number], .field input[type=text], .field textarea, .field select {
+  width: 100%; border: 2px solid #ffe1ee; border-radius: 14px;
+  padding: 12px; font-size: 15px; outline: none; background: #fff8fb;
+  font-family: inherit;
+}
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--pink); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 8px 14px; border-radius: 99px; border: 2px solid #ffe1ee;
+  background: #fff8fb; font-size: 14px; cursor: pointer; user-select: none;
+}
+.chip.sel { background: var(--pink); color: #fff; border-color: var(--pink); }
+.modal-actions { display: flex; gap: 12px; margin-top: 10px; }
+.btn-ghost, .btn-primary {
+  flex: 1; border: none; border-radius: 16px; padding: 14px;
+  font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit;
+}
+.btn-ghost { background: #f1eef2; color: var(--muted); }
+.btn-primary { background: linear-gradient(135deg, var(--pink), var(--pink-deep)); color: #fff; }
+.btn-primary:active { opacity: .85; }
+
+/* 底部导航 */
+.tabbar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(10px);
+  display: flex; justify-content: space-around;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+  border-radius: 22px 22px 0 0;
+  z-index: 40;
+}
+.tab {
+  background: none; border: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 11px; color: var(--muted); font-family: inherit;
+}
+.tab-ico { font-size: 20px; }
+.tab.active { color: var(--pink-deep); }
+
+/* 页面 */
+.page { padding-top: 18px; }
+.page-title { font-size: 22px; font-weight: 800; margin: 8px 0 16px; }
+.page[hidden] { display: none; }
+
+.stat-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.stat-box { background: #fff; border-radius: 16px; padding: 16px 10px; text-align: center; box-shadow: var(--shadow); }
+.stat-num { font-size: 24px; font-weight: 800; color: var(--pink-deep); }
+.stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+.chart-card { background: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.chart-card h4 { margin: 0 0 12px; font-size: 14px; }
+.chart { display: flex; align-items: flex-end; gap: 8px; height: 140px; }
+.bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.bar { width: 70%; background: linear-gradient(180deg, var(--pink), var(--purple)); border-radius: 8px 8px 0 0; transition: height .4s; min-height: 2px; }
+.bar-val { font-size: 11px; font-weight: 700; margin-bottom: 4px; color: var(--pink-deep); }
+.bar-day { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+/* 我的 */
+.me-card { background: #fff; border-radius: var(--radius); padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.avatar { font-size: 46px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: #fff0f7; border-radius: 18px; }
+.me-name { font-size: 18px; font-weight: 800; }
+.me-tip { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.me-list { display: flex; flex-direction: column; gap: 10px; }
+.me-item { background: #fff; border: none; border-radius: 14px; padding: 16px; text-align: left; font-size: 15px; box-shadow: var(--shadow); cursor: pointer; font-family: inherit; color: var(--text); }
+.me-item.static { cursor: default; color: var(--muted); font-size: 13px; }
+.me-item:active { transform: scale(0.98); }
+.me-foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 22px; }
+
+/* toast */
+.toast {
+  position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(0.8);
+  background: rgba(58,46,53,0.92); color: #fff; padding: 14px 22px;
+  border-radius: 16px; font-size: 15px; z-index: 99; opacity: 0;
+  transition: all .25s ease; pointer-events: none; text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+
+/* 打卡日期选择 */
+.checkin-date { width: 100%; border: 2px solid #ffe1ee; border-radius: 14px; padding: 12px; font-size: 15px; outline: none; background: #fff8fb; font-family: inherit; color: var(--text); }
+.checkin-date:focus { border-color: var(--pink); }
+
+/* 详情记录项 */
+.rec-item { background: #faf6fc; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.rec-main { font-size: 14px; line-height: 1.5; }
+.rec-k { color: var(--muted); font-size: 12px; }
+.rec-v { font-weight: 700; }
+.rec-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.rec-time { font-size: 11px; color: var(--muted); }
+.rec-del { background: #ffe3ec; color: var(--pink-deep); border: none; border-radius: 10px; padding: 5px 12px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.rec-del:active { opacity: .7; }
+
+/* 历史记录页 */
+.hist-list { display: flex; flex-direction: column; gap: 12px; }
+.hist-day { background: #fff; border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+.hist-date { font-size: 13px; font-weight: 800; color: var(--pink-deep); margin-bottom: 10px; }
+.hist-mods { display: flex; flex-direction: column; gap: 8px; }
+.hist-mod { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.hist-emoji { font-size: 18px; }
+.hist-sum { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--purple); background: #f3ecff; border-radius: 8px; padding: 2px 8px; }
+.hist-empty { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }
+
+</style>
+  <title>嘻嘻工作台</title>
+</head>
+<body>
+  <!-- 顶部问候 -->
+  <header class="topbar">
+    <div class="greeting">
+      <div class="hello" id="greeting">你好呀 👋</div>
+      <div class="date" id="todayDate">加载中…</div>
+    </div>
+    <div class="streak" id="streakBox" title="连续打卡天数">
+      <span class="streak-fire">🔥</span>
+      <span id="streakNum">0</span>
+    </div>
+  </header>
+
+  <!-- 今日完成进度 -->
+  <section class="progress-card">
+    <div class="progress-top">
+      <span>今日打卡进度</span>
+      <span id="progressText">0 / 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </section>
+
+  <!-- 打卡卡片网格 -->
+  <main class="grid" id="cardGrid"></main>
+
+  <!-- 打卡弹窗 -->
+  <div class="modal-mask" id="modalMask" hidden>
+    <div class="modal">
+      <div class="modal-emoji" id="modalEmoji">🏃</div>
+      <h3 class="modal-title" id="modalTitle">运动打卡</h3>
+      <p class="modal-sub" id="modalSub">记录一下今天的运动吧</p>
+
+      <div class="modal-body" id="modalBody"></div>
+
+      <div class="modal-actions">
+        <button class="btn-ghost" id="modalCancel">取消</button>
+        <button class="btn-primary" id="modalSave">完成打卡 ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部导航 -->
+  <nav class="tabbar">
+    <button class="tab active" data-tab="home">
+      <span class="tab-ico">🏠</span><span>工作台</span>
+    </button>
+    <button class="tab" data-tab="history">
+      <span class="tab-ico">📜</span><span>记录</span>
+    </button>
+    <button class="tab" data-tab="stats">
+      <span class="tab-ico">📊</span><span>统计</span>
+    </button>
+    <button class="tab" data-tab="me">
+      <span class="tab-ico">😺</span><span>我的</span>
+    </button>
+  </nav>
+
+  <!-- 历史记录页 -->
+  <section class="page" id="pageHistory" hidden>
+    <h2 class="page-title">📜 打卡记录</h2>
+    <div class="hist-list" id="histList"></div>
+  </section>
+
+  <!-- 统计页 -->
+  <section class="page" id="pageStats" hidden>
+    <h2 class="page-title">📊 打卡统计</h2>
+    <div class="stat-summary" id="statSummary"></div>
+    <div class="chart-card">
+      <h4>近 7 天打卡次数</h4>
+      <div class="chart" id="weekChart"></div>
+    </div>
+    <div class="chart-card">
+      <h4>各模块累计打卡</h4>
+      <div class="chart" id="totalChart"></div>
+    </div>
+  </section>
+
+  <!-- 我的页 -->
+  <section class="page" id="pageMe" hidden>
+    <h2 class="page-title">😺 我的</h2>
+    <div class="me-card">
+      <div class="avatar">🐱</div>
+      <div>
+        <div class="me-name">嘻嘻</div>
+        <div class="me-tip">每天进步一点点～</div>
+      </div>
+    </div>
+    <div class="me-list">
+      <button class="me-item" id="btnExport">📤 导出打卡数据</button>
+      <button class="me-item" id="btnImport">📥 导入打卡数据</button>
+      <button class="me-item" id="btnReset">🧹 清空全部数据</button>
+      <div class="me-item static">💡 加到手机桌面：浏览器菜单 →「添加到主屏幕」</div>
+    </div>
+    <p class="me-foot">嘻嘻工作台 v1.0 · 数据仅保存在本机</p>
+  </section>
+
+  <input type="file" id="importFile" accept="application/json" hidden />
+
+  <script>// 动态注入 manifest（避免 base64 长串）
+(function(){
+  var m = {
+    "name":"嘻嘻工作台","short_name":"嘻嘻工作台",
+    "description":"你的专属打卡小助手：运动、学习、喝水、睡眠、阅读、记账一网打尽",
+    "start_url":"/","scope":"/","display":"standalone","orientation":"portrait",
+    "background_color":"#fff5f9","theme_color":"#ff7eb3","lang":"zh-CN",
+    "icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><defs><radialGradient id=\"g\" cx=\"50%\" cy=\"40%\" r=\"70%\"><stop offset=\"0%\" stop-color=\"#ffb8d4\"/><stop offset=\"100%\" stop-color=\"#ff7eb3\"/></radialGradient></defs><circle cx=\"256\" cy=\"256\" r=\"248\" fill=\"url(#g)\"/><circle cx=\"256\" cy=\"256\" r=\"228\" fill=\"#ffd6e8\"/><polygon points=\"150,120 110,60 200,80\" fill=\"#ff7eb3\"/><polygon points=\"362,120 402,60 312,80\" fill=\"#ff7eb3\"/><circle cx=\"256\" cy=\"256\" r=\"190\" fill=\"#ffe0f0\"/><circle cx=\"200\" cy=\"240\" r=\"22\" fill=\"#5a3c4b\"/><circle cx=\"312\" cy=\"240\" r=\"22\" fill=\"#5a3c4b\"/><circle cx=\"160\" cy=\"280\" r=\"20\" fill=\"#ff96be\" opacity=\".6\"/><circle cx=\"352\" cy=\"280\" r=\"20\" fill=\"#ff96be\" opacity=\".6\"/><path d=\"M210 300 q46 40 92 0\" stroke=\"#c85a82\" stroke-width=\"10\" fill=\"none\" stroke-linecap=\"round\"/></svg>","sizes":"512x512","type":"image/svg+xml","purpose":"any"},{"src":"data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><defs><radialGradient id=\"g\" cx=\"50%\" cy=\"40%\" r=\"70%\"><stop offset=\"0%\" stop-color=\"#ffb8d4\"/><stop offset=\"100%\" stop-color=\"#ff7eb3\"/></radialGradient></defs><circle cx=\"256\" cy=\"256\" r=\"248\" fill=\"url(#g)\"/><circle cx=\"256\" cy=\"256\" r=\"228\" fill=\"#ffd6e8\"/><polygon points=\"150,120 110,60 200,80\" fill=\"#ff7eb3\"/><polygon points=\"362,120 402,60 312,80\" fill=\"#ff7eb3\"/><circle cx=\"256\" cy=\"256\" r=\"190\" fill=\"#ffe0f0\"/><circle cx=\"200\" cy=\"240\" r=\"22\" fill=\"#5a3c4b\"/><circle cx=\"312\" cy=\"240\" r=\"22\" fill=\"#5a3c4b\"/><circle cx=\"160\" cy=\"280\" r=\"20\" fill=\"#ff96be\" opacity=\".6\"/><circle cx=\"352\" cy=\"280\" r=\"20\" fill=\"#ff96be\" opacity=\".6\"/><path d=\"M210 300 q46 40 92 0\" stroke=\"#c85a82\" stroke-width=\"10\" fill=\"none\" stroke-linecap=\"round\"/></svg>","sizes":"512x512","type":"image/svg+xml","purpose":"maskable"}]
+  };
+  var blob = new Blob([JSON.stringify(m)],{type:'application/manifest+json'});
+  var link = document.createElement('link');
+  link.rel='manifest'; link.href=URL.createObjectURL(blob);
+  document.head.appendChild(link);
+  // SVG favicon
+  var il=document.createElement('link'); il.rel='icon'; il.href="data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><defs><radialGradient id=\"g\" cx=\"50%\" cy=\"40%\" r=\"70%\"><stop offset=\"0%\" stop-color=\"#ffb8d4\"/><stop offset=\"100%\" stop-color=\"#ff7eb3\"/></radialGradient></defs><circle cx=\"256\" cy=\"256\" r=\"248\" fill=\"url(#g)\"/><circle cx=\"256\" cy=\"256\" r=\"228\" fill=\"#ffd6e8\"/><polygon points=\"150,120 110,60 200,80\" fill=\"#ff7eb3\"/><polygon points=\"362,120 402,60 312,80\" fill=\"#ff7eb3\"/><circle cx=\"256\" cy=\"256\" r=\"190\" fill=\"#ffe0f0\"/><circle cx=\"200\" cy=\"240\" r=\"22\" fill=\"#5a3c4b\"/><circle cx=\"312\" cy=\"240\" r=\"22\" fill=\"#5a3c4b\"/><circle cx=\"160\" cy=\"280\" r=\"20\" fill=\"#ff96be\" opacity=\".6\"/><circle cx=\"352\" cy=\"280\" r=\"20\" fill=\"#ff96be\" opacity=\".6\"/><path d=\"M210 300 q46 40 92 0\" stroke=\"#c85a82\" stroke-width=\"10\" fill=\"none\" stroke-linecap=\"round\"/></svg>";
+  document.head.appendChild(il);
+  var al=document.createElement('link'); al.rel='apple-touch-icon'; al.href="data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><defs><radialGradient id=\"g\" cx=\"50%\" cy=\"40%\" r=\"70%\"><stop offset=\"0%\" stop-color=\"#ffb8d4\"/><stop offset=\"100%\" stop-color=\"#ff7eb3\"/></radialGradient></defs><circle cx=\"256\" cy=\"256\" r=\"248\" fill=\"url(#g)\"/><circle cx=\"256\" cy=\"256\" r=\"228\" fill=\"#ffd6e8\"/><polygon points=\"150,120 110,60 200,80\" fill=\"#ff7eb3\"/><polygon points=\"362,120 402,60 312,80\" fill=\"#ff7eb3\"/><circle cx=\"256\" cy=\"256\" r=\"190\" fill=\"#ffe0f0\"/><circle cx=\"200\" cy=\"240\" r=\"22\" fill=\"#5a3c4b\"/><circle cx=\"312\" cy=\"240\" r=\"22\" fill=\"#5a3c4b\"/><circle cx=\"160\" cy=\"280\" r=\"20\" fill=\"#ff96be\" opacity=\".6\"/><circle cx=\"352\" cy=\"280\" r=\"20\" fill=\"#ff96be\" opacity=\".6\"/><path d=\"M210 300 q46 40 92 0\" stroke=\"#c85a82\" stroke-width=\"10\" fill=\"none\" stroke-linecap=\"round\"/></svg>";
+  document.head.appendChild(al);
+})();
+/* ===== 嘻嘻工作台 核心逻辑 ===== */
+
+// 打卡模块定义（可在下方自由增删）
+const MODULES = [
+  {
+    id: 'sport', name: '运动打卡', emoji: '🏃', color: '#ff7eb3',
+    desc: '跑步 / 健身 / 瑜伽，动起来！',
+    sub: '记录一下今天的运动吧',
+    fields: [
+      { key: 'type', label: '运动类型', type: 'chips', options: ['跑步','健身','瑜伽','跳绳','骑行','其他'], required: true },
+      { key: 'minutes', label: '时长（分钟）', type: 'number', placeholder: '例如 30', required: true },
+      { key: 'note', label: '心情备注', type: 'text', placeholder: '今天状态不错～' }
+    ]
+  },
+  {
+    id: 'study', name: '学习打卡', emoji: '📚', color: '#a78bfa',
+    desc: '读书 / 课程 / 刷题，每天进步',
+    sub: '今天学了点什么呢',
+    fields: [
+      { key: 'subject', label: '学习内容', type: 'chips', options: ['专业书','英语','公开课','刷题','技能'], required: true },
+      { key: 'minutes', label: '学习时长（分钟）', type: 'number', placeholder: '例如 60', required: true },
+      { key: 'note', label: '收获备注', type: 'text', placeholder: '搞懂了一个难点' }
+    ]
+  },
+  {
+    id: 'water', name: '喝水打卡', emoji: '💧', color: '#60a5fa',
+    desc: '每天 8 杯，皮肤好好',
+    sub: '今天喝够水了吗',
+    fields: [
+      { key: 'cups', label: '喝了几杯（1 杯≈250ml）', type: 'number', placeholder: '例如 8', required: true }
+    ]
+  },
+  {
+    id: 'sleep', name: '睡眠打卡', emoji: '😴', color: '#818cf8',
+    desc: '早睡早起，元气满满',
+    sub: '记录昨晚的睡眠',
+    fields: [
+      { key: 'hours', label: '睡眠时长（小时）', type: 'number', placeholder: '例如 7.5', required: true },
+      { key: 'quality', label: '睡眠质量', type: 'chips', options: ['很好','还行','一般','较差'] }
+    ]
+  },
+  {
+    id: 'reading', name: '阅读打卡', emoji: '📖', color: '#f472b6',
+    desc: '读几页书，沉淀一下',
+    sub: '今天读了什么书',
+    fields: [
+      { key: 'book', label: '书名', type: 'text', placeholder: '《xxx》', required: true },
+      { key: 'pages', label: '阅读页数', type: 'number', placeholder: '例如 20' }
+    ]
+  },
+  {
+    id: 'mood', name: '心情打卡', emoji: '😊', color: '#fb923c',
+    desc: '记录此刻的情绪',
+    sub: '今天心情怎么样',
+    fields: [
+      { key: 'mood', label: '今日心情', type: 'chips', options: ['😄超棒','🙂不错','😐一般','😟有点丧','😡烦躁'], required: true },
+      { key: 'note', label: '想说点什么', type: 'text', placeholder: '写写今天的事' }
+    ]
+  },
+  {
+    id: 'finance', name: '记账打卡', emoji: '💰', color: '#34d399',
+    desc: '小钱也要记，理财第一步',
+    sub: '今天花了多少',
+    fields: [
+      { key: 'amount', label: '金额（元）', type: 'number', placeholder: '例如 35', required: true },
+      { key: 'category', label: '类别', type: 'chips', options: ['餐饮','交通','购物','娱乐','其他'] }
+    ]
+  },
+  {
+    id: 'diet', name: '健康饮食', emoji: '🥗', color: '#4ade80',
+    desc: '好好吃饭，少点外卖',
+    sub: '今天吃得怎么样',
+    fields: [
+      { key: 'type', label: '饮食情况', type: 'chips', options: ['健康餐','家常菜','外卖','轻断食'], required: true },
+      { key: 'note', label: '备注', type: 'text', placeholder: '今天没喝奶茶！' }
+    ]
+  }
+];
+
+const STORE_KEY = 'xixi_workbench_v1';
+
+// ===== 数据层 =====
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveData(d) { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
+
+// 数据结构: { 'YYYY-MM-DD': { moduleId: [ {fields...}, ... ], ... }, ... }
+// 每个模块每天存为数组，支持当日多次打卡（累加）
+let DB = loadData();
+
+// 可累加的字段（按模块），打卡时这些数值会自动求和显示
+const SUM_FIELDS = {
+  water: ['cups'],
+  sport: ['minutes'],
+  study: ['minutes'],
+  reading: ['pages'],
+  sleep: ['hours'],
+  finance: ['amount']
+};
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function getDayRecord(day = todayStr()) { return DB[day] || {}; }
+function getModuleRecords(moduleId, day = todayStr()) {
+  const r = getDayRecord(day);
+  return Array.isArray(r[moduleId]) ? r[moduleId] : [];
+}
+function isDone(moduleId, day = todayStr()) {
+  return getModuleRecords(moduleId, day).length > 0;
+}
+// 取某模块当日累加值（用于卡片副标题展示）
+function getModuleSummary(moduleId, day = todayStr()) {
+  const recs = getModuleRecords(moduleId, day);
+  if (!recs.length) return '';
+  const sums = SUM_FIELDS[moduleId];
+  if (!sums) {
+    // 无累加字段：多条时显示次数
+    return recs.length > 1 ? `已打卡 ${recs.length} 次` : '';
+  }
+  const parts = sums.map(f => {
+    const total = recs.reduce((s, r) => s + (parseFloat(r[f]) || 0), 0);
+    const label = { cups:'杯', minutes:'分钟', pages:'页', hours:'小时', amount:'元' }[f] || '';
+    return `${round1(total)}${label}`;
+  });
+  const prefix = recs.length > 1 ? `${recs.length}次·` : '';
+  return prefix + parts.join(' / ');
+}
+function round1(n) { return Math.round(n * 10) / 10; }
+
+// ===== 渲染首页 =====
+function renderHome() {
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = '';
+  const day = getDayRecord();
+
+  MODULES.forEach(m => {
+    const recs = getModuleRecords(m.id);
+    const done = recs.length > 0;
+    const summary = getModuleSummary(m.id);
+    const card = document.createElement('div');
+    card.className = 'card' + (done ? ' done' : '');
+    card.innerHTML = `
+      <div class="card-badge">✅</div>
+      <div class="card-emoji">${m.emoji}</div>
+      <div class="card-title">${m.name}</div>
+      <div class="card-desc">${m.desc}</div>
+      <div class="card-status ${done ? 'done' : 'todo'}">
+        ${done ? '已完成 ✓' : '待打卡 →'}
+      </div>
+      ${summary ? `<div class="card-sum">${summary}</div>` : ''}`;
+    card.onclick = () => openDetailOrModal(m);
+    grid.appendChild(card);
+  });
+
+  // 进度
+  const total = MODULES.length;
+  const doneCount = MODULES.filter(m => day[m.id]).length;
+  document.getElementById('progressText').textContent = `${doneCount} / ${total}`;
+  document.getElementById('progressFill').style.width = (doneCount / total * 100) + '%';
+
+  // 连续打卡
+  document.getElementById('streakNum').textContent = calcStreak();
+}
+
+function calcStreak() {
+  let streak = 0;
+  const d = new Date();
+  // 今天没打卡也不算断，从昨天往前数
+  if (!Object.keys(getDayRecord(todayStr())).length) d.setDate(d.getDate() - 1);
+  while (true) {
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (DB[key] && Object.keys(DB[key]).length) {
+      streak++; d.setDate(d.getDate() - 1);
+    } else break;
+  }
+  return streak;
+}
+
+// ===== 弹窗打卡 =====
+let currentModule = null;
+let tempValues = {};
+let checkinDay = null;
+
+function openModal(m) {
+  currentModule = m;
+  tempValues = {};
+  document.getElementById('modalEmoji').textContent = m.emoji;
+  document.getElementById('modalTitle').textContent = m.name;
+  document.getElementById('modalSub').textContent = m.sub;
+
+  const body = document.getElementById('modalBody');
+  body.innerHTML = '';
+  m.fields.forEach(f => {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    if (f.type === 'chips') {
+      wrap.innerHTML = `<label>${f.label}</label>`;
+      const chips = document.createElement('div');
+      chips.className = 'chips';
+      f.options.forEach(opt => {
+        const c = document.createElement('div');
+        c.className = 'chip'; c.textContent = opt;
+        c.onclick = () => {
+          chips.querySelectorAll('.chip').forEach(x => x.classList.remove('sel'));
+          c.classList.add('sel');
+          tempValues[f.key] = opt;
+        };
+        chips.appendChild(c);
+      });
+      wrap.appendChild(chips);
+    } else {
+      const input = document.createElement(f.type === 'text' ? 'input' : 'input');
+      input.type = f.type === 'number' ? 'number' : 'text';
+      input.placeholder = f.placeholder || '';
+      input.oninput = () => tempValues[f.key] = input.value;
+      wrap.innerHTML = `<label>${f.label}</label>`;
+      wrap.appendChild(input);
+    }
+    body.appendChild(wrap);
+  });
+
+  // 补卡日期选择
+  const dateWrap = document.createElement('div');
+  dateWrap.className = 'field';
+  dateWrap.innerHTML = `<label>打卡日期</label>`;
+  const dateInput = document.createElement('input');
+  dateInput.type = 'date';
+  dateInput.value = todayStr();
+  dateInput.className = 'checkin-date';
+  dateInput.oninput = () => { checkinDay = dateInput.value; };
+  dateWrap.appendChild(dateInput);
+  body.appendChild(dateWrap);
+  checkinDay = todayStr();
+
+  // 恢复保存按钮为打卡模式
+  const saveBtn = document.getElementById('modalSave');
+  saveBtn.textContent = '完成打卡 ✓';
+  saveBtn.onclick = saveCheckin;
+
+  document.getElementById('modalMask').hidden = false;
+}
+
+function closeModal() { document.getElementById('modalMask').hidden = true; }
+
+// 点击卡片：未打卡→打开打卡弹窗；已打卡→打开详情（可查看/撤销/再补）
+function openDetailOrModal(m) {
+  if (isDone(m.id)) openDetail(m);
+  else openModal(m);
+}
+
+// 详情弹窗：展示当日该模块所有记录，可单条撤销、继续补卡
+function openDetail(m) {
+  currentModule = m;
+  const recs = getModuleRecords(m.id);
+  document.getElementById('modalEmoji').textContent = m.emoji;
+  document.getElementById('modalTitle').textContent = `${m.name} · 今日记录`;
+  document.getElementById('modalSub').textContent = `共 ${recs.length} 条，点错可撤销`;
+
+  const body = document.getElementById('modalBody');
+  body.innerHTML = '';
+  recs.slice().reverse().forEach((rec, idx) => {
+    const realIdx = recs.length - 1 - idx;
+    const wrap = document.createElement('div');
+    wrap.className = 'rec-item';
+    const detail = m.fields
+      .filter(f => rec[f.key] != null && rec[f.key] !== '')
+      .map(f => `<span class="rec-k">${f.label}：</span><span class="rec-v">${rec[f.key]}</span>`)
+      .join('　');
+    const time = rec.at ? new Date(rec.at).toLocaleString('zh-CN', { hour12: false }) : '';
+    wrap.innerHTML = `
+      <div class="rec-main">${detail || '<span class="rec-v">已打卡</span>'}</div>
+      <div class="rec-foot">
+        <span class="rec-time">${time}</span>
+        <button class="rec-del" data-i="${realIdx}">撤销</button>
+      </div>`;
+    body.appendChild(wrap);
+  });
+
+  // 绑定撤销
+  body.querySelectorAll('.rec-del').forEach(btn => {
+    btn.onclick = () => {
+      const i = parseInt(btn.dataset.i, 10);
+      removeRecord(m.id, i);
+    };
+  });
+
+  // 保存按钮变为「再打卡一条」
+  const saveBtn = document.getElementById('modalSave');
+  saveBtn.textContent = '➕ 再打卡一条';
+  saveBtn.onclick = () => { closeModal(); openModal(m); };
+
+  document.getElementById('modalMask').hidden = false;
+}
+
+function removeRecord(moduleId, index) {
+  const day = todayStr();
+  if (!DB[day] || !Array.isArray(DB[day][moduleId])) return;
+  DB[day][moduleId].splice(index, 1);
+  if (DB[day][moduleId].length === 0) delete DB[day][moduleId];
+  saveData(DB);
+  if (isDone(moduleId)) openDetail(currentModule); // 刷新详情
+  else { closeModal(); }
+  renderHome();
+  if (currentPage === 'history') renderHistory();
+  toast('已撤销 ✓');
+}
+
+function saveCheckin() {
+  const m = currentModule;
+  if (!m) return;
+  // 校验必填
+  for (const f of m.fields) {
+    if (f.required && !tempValues[f.key]) {
+      toast('请填写：' + f.label);
+      return;
+    }
+  }
+  const day = checkinDay || todayStr();
+  if (!DB[day]) DB[day] = {};
+  if (!Array.isArray(DB[day][m.id])) DB[day][m.id] = [];
+  DB[day][m.id].push({ ...tempValues, at: new Date().toISOString() });
+  saveData(DB);
+  closeModal();
+  renderHome();
+  if (currentPage === 'history') renderHistory();
+  toast(m.emoji + ' ' + m.name + ' 打卡成功！');
+}
+
+// ===== 统计页 =====
+function renderStats() {
+  const days = Object.keys(DB).sort();
+  const totalCheckins = days.reduce((s, d) => s + Object.values(DB[d]).reduce((a, arr) => a + (Array.isArray(arr) ? arr.length : 0), 0), 0);
+  const activeDays = days.length;
+  let bestStreak = 0, run = 0;
+  const allDates = new Set(days);
+  // 简单连续天数统计（从最早到今天）
+  if (days.length) {
+    let cur = new Date(days[0]);
+    const end = new Date();
+    while (cur <= end) {
+      const key = `${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}-${String(cur.getDate()).padStart(2,'0')}`;
+      if (allDates.has(key)) { run++; bestStreak = Math.max(bestStreak, run); }
+      else run = 0;
+      cur.setDate(cur.getDate() + 1);
+    }
+  }
+
+  document.getElementById('statSummary').innerHTML = `
+    <div class="stat-box"><div class="stat-num">${totalCheckins}</div><div class="stat-label">累计打卡</div></div>
+    <div class="stat-box"><div class="stat-num">${activeDays}</div><div class="stat-label">打卡天数</div></div>
+    <div class="stat-box"><div class="stat-num">${bestStreak}</div><div class="stat-label">最长连续</div></div>`;
+
+  // 近 7 天
+  const weekLabels = [];
+  const weekData = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now); d.setDate(now.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    weekLabels.push(['日','一','二','三','四','五','六'][d.getDay()]);
+    weekData.push(DB[key] ? Object.keys(DB[key]).length : 0);
+  }
+  renderBars('weekChart', weekLabels, weekData);
+
+  // 各模块累计
+  const modLabels = MODULES.map(m => m.name.replace('打卡','').replace('健康饮食','饮食'));
+  const modData = MODULES.map(m => days.reduce((s, d) => s + (Array.isArray(DB[d][m.id]) ? DB[d][m.id].length : 0), 0));
+  renderBars('totalChart', modLabels, modData, true);
+}
+
+function renderBars(containerId, labels, data, isMod) {
+  const c = document.getElementById(containerId);
+  const max = Math.max(1, ...data);
+  c.innerHTML = '';
+  labels.forEach((lab, i) => {
+    const h = Math.round(data[i] / max * 100);
+    const wrap = document.createElement('div');
+    wrap.className = 'bar-wrap';
+    wrap.innerHTML = `
+      <div class="bar-val">${data[i]}</div>
+      <div class="bar" style="height:${h}%"></div>
+      <div class="bar-day">${lab}</div>`;
+    if (isMod && data[i] === 0) wrap.querySelector('.bar').style.opacity = '0.15';
+    c.appendChild(wrap);
+  });
+}
+
+// ===== 历史记录页 =====
+let currentPage = 'home';
+function renderHistory() {
+  const list = document.getElementById('histList');
+  const days = Object.keys(DB).sort().reverse();
+  if (!days.length) {
+    list.innerHTML = `<div class="hist-empty">还没有任何记录哦，去工作台打个卡吧～</div>`;
+    return;
+  }
+  list.innerHTML = '';
+  days.forEach(day => {
+    const recs = DB[day];
+    const items = MODULES.filter(m => Array.isArray(recs[m.id]) && recs[m.id].length)
+      .map(m => {
+        const summary = getModuleSummary(m.id, day);
+        return `<div class="hist-mod"><span class="hist-emoji">${m.emoji}</span><span>${m.name}</span>${summary ? `<span class="hist-sum">${summary}</span>` : ''}</div>`;
+      }).join('');
+    const wrap = document.createElement('div');
+    wrap.className = 'hist-day';
+    wrap.innerHTML = `
+      <div class="hist-date">${day}</div>
+      <div class="hist-mods">${items}</div>`;
+    list.appendChild(wrap);
+  });
+}
+
+// ===== 页面切换 =====
+function switchTab(tab) {
+  currentPage = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.getElementById('pageHistory').hidden = tab !== 'history';
+  document.getElementById('pageStats').hidden = tab !== 'stats';
+  document.getElementById('pageMe').hidden = tab !== 'me';
+  document.querySelector('main.grid').style.display = tab === 'home' ? 'grid' : 'none';
+  document.querySelector('.progress-card').style.display = tab === 'home' ? 'block' : 'none';
+  document.querySelector('.topbar').style.display = tab === 'home' ? 'flex' : 'none';
+  if (tab === 'stats') renderStats();
+  if (tab === 'history') renderHistory();
+}
+
+// ===== Toast =====
+let toastTimer;
+function toast(msg) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ===== 工具：日期 / 问候 =====
+function initHeader() {
+  const now = new Date();
+  const h = now.getHours();
+  let hello = '你好呀 👋';
+  if (h < 6) hello = '夜深了，注意休息 🌙';
+  else if (h < 11) hello = '早上好 ☀️';
+  else if (h < 14) hello = '中午好 🍱';
+  else if (h < 18) hello = '下午好 🌤️';
+  else hello = '晚上好 🌆';
+  document.getElementById('greeting').textContent = hello;
+  const wk = ['日','一','二','三','四','五','六'][now.getDay()];
+  document.getElementById('todayDate').textContent = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 周${wk}`;
+}
+
+// ===== 导入导出 / 清空 =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `嘻嘻工作台数据_${todayStr()}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('已导出 ✓');
+}
+function importData(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      DB = d; saveData(DB); renderHome(); toast('导入成功 ✓');
+    } catch { toast('文件格式不对'); }
+  };
+  reader.readAsText(file);
+}
+function resetData() {
+  if (confirm('确定要清空全部打卡数据吗？此操作不可恢复。')) {
+    DB = {}; saveData(DB); renderHome(); toast('已清空');
+  }
+}
+
+// ===== 事件绑定 =====
+function bindEvents() {
+  document.getElementById('modalCancel').onclick = closeModal;
+  document.getElementById('modalMask').onclick = (e) => { if (e.target.id === 'modalMask') closeModal(); };
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+  document.getElementById('btnExport').onclick = exportData;
+  document.getElementById('btnImport').onclick = () => document.getElementById('importFile').click();
+  document.getElementById('btnReset').onclick = resetData;
+  document.getElementById('importFile').onchange = (e) => { if (e.target.files[0]) importData(e.target.files[0]); };
+}
+
+// 初始化
+initHeader();
+renderHome();
+bindEvents();
+</script>
+</body>
+</html>
